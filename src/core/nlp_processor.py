@@ -59,3 +59,19 @@ class NLPProcessor:
             return {"action": "system_op", "parameters": {"task": "get_time"}}
 
         return {"action": "unknown", "error": "No matching intent found."}
+
+    def extract_intent_with_confidence(self, text: str, context: List[Dict[str, str]]) -> Dict[str, Any]:
+        """Return parsed intent alongside confidence score and contextual follow-up hint."""
+        intent = self.extract_intent(text, context)
+        if intent.get("action") != "unknown":
+            return {**intent, "confidence": 0.92}
+
+        lowered = text.lower().strip()
+        if ("again" in lowered or "repeat" in lowered) and context:
+            for prev in reversed(context):
+                if prev.get("role") == "user":
+                    prior = self.extract_intent(prev.get("content", ""), [])
+                    if prior.get("action") != "unknown":
+                        return {**prior, "confidence": 0.78, "replayed": True}
+
+        return {**intent, "confidence": 0.0}

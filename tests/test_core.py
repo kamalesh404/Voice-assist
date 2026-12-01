@@ -30,3 +30,16 @@ def test_context_manager_history_limits():
     assert [m["content"] for m in history] == ["msg-2", "msg-3", "msg-4"]
     assert len(ctx.get_recent(2)) == 2
     assert len(ctx.prune_by_chars(max_chars=12)) == 2
+
+
+def test_nlp_confidence_and_contextual_repeat():
+    nlp = NLPProcessor()
+    direct = nlp.extract_intent_with_confidence("check cpu stats", [])
+    assert direct["confidence"] == 0.92
+
+    ctx = [{"role": "user", "content": "check cpu stats"}]
+    replay = nlp.extract_intent_with_confidence("do that again", ctx)
+    assert replay["action"] == "system_op"
+    assert replay["parameters"]["task"] == "get_stats"
+    assert replay["replayed"] is True
+    assert replay["confidence"] == 0.78
